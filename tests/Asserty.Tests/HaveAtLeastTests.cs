@@ -16,7 +16,7 @@ public static class HaveAtLeastTests
         public void Not_HaveAtLeast_Should_Fail()
         {
             Verify.That(() => Collection.Should().Not.HaveAtLeast(3))
-                .Fails("Expected `Collection` not to contain at least 3 elements, but it does. Actual value: [1, 2, 3, …]");
+                .Fails("Expected `Collection` not to contain at least 3 elements, but it does. Actual value: [1, 2, 3, 4]");
         }
     }
 
