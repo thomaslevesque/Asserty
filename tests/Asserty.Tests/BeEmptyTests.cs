@@ -26,16 +26,8 @@ public static class BeEmptyTests
         [Fact]
         public void BeEmpty_Should_Fail()
         {
-            Verify.That(() => Collection.Should().BeEmpty()).Fails(
-                """
-                Expected `Collection` to be empty, but it contains 4 elements. Actual value:
-                  [
-                    1,
-                    2,
-                    3,
-                    4
-                  ]
-                """);
+            Verify.That(() => Collection.Should().BeEmpty())
+                .Fails("Expected `Collection` to be empty, but it contains 4 elements. Actual value: [1, 2, 3, 4]");
         }
 
         [Fact]

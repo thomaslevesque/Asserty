@@ -11,7 +11,7 @@ namespace Asserty.Assertions;
 /// </summary>
 public static class AssertionValueFormatter
 {
-    private const int InlineCollectionLimit = 3;
+    private const int InlineCollectionLengthLimit = 50;
     private const int CollectionDisplayLimit = 5;
     private const int MaximumDepth = 16;
     private const string CycleMarker = "(cycle)";
@@ -76,6 +76,26 @@ public static class AssertionValueFormatter
 
         var remaining = knownCount.Value - shownCount;
         return remaining > 0 ? $"… ({remaining} more)" : null;
+    }
+
+    private static string FormatItems(List<string> items, string? truncation, char open, char close, bool padInline)
+    {
+        if (truncation is not null)
+            items.Add(truncation);
+
+        var padding = padInline ? " " : "";
+        var inline = open + padding + string.Join(", ", items) + padding + close;
+        if (inline.Length <= InlineCollectionLengthLimit && !inline.Contains('\n'))
+            return inline;
+
+        var builder = new StringBuilder().Append(open);
+        for (var i = 0; i < items.Count; i++)
+        {
+            builder.Append(Environment.NewLine).Append("  ").Append(IndentMultiline(items[i], 2));
+            if (i < items.Count - 1)
+                builder.Append(',');
+        }
+        return builder.Append(Environment.NewLine).Append(close).ToString();
     }
 
     private static readonly SearchValues<char> CharactersToEscape = SearchValues.Create("\\\"\n\r\t\a\b\e\f\v\0");
@@ -189,33 +209,7 @@ public static class AssertionValueFormatter
 
                 var truncation = GetTruncationText(count, formattedEntries.Count);
 
-                var multiline = formattedEntries.Count > InlineCollectionLimit ||
-                    formattedEntries.Any(entry => entry.Contains('\n'));
-                if (truncation is not null)
-                    multiline = true;
-
-                if (!multiline)
-                    return "{ " + string.Join(", ", formattedEntries) + " }";
-
-                var builder = new StringBuilder();
-                builder.Append("{");
-                foreach (var entry in formattedEntries)
-                {
-                    builder.Append(Environment.NewLine);
-                    builder.Append("  ");
-                    builder.Append(IndentMultiline(entry, 2));
-                    if (entry != formattedEntries[^1] || truncation is not null)
-                        builder.Append(',');
-                }
-                if (truncation is not null)
-                {
-                    builder.Append(Environment.NewLine);
-                    builder.Append("  ");
-                    builder.Append(truncation);
-                }
-                builder.Append(Environment.NewLine);
-                builder.Append('}');
-                return builder.ToString();
+                return FormatItems(formattedEntries, truncation, '{', '}', padInline: true);
             }
             finally
             {
@@ -233,11 +227,10 @@ public static class AssertionValueFormatter
             {
                 _depth++;
                 var genericItems = collection.Cast<object?>();
-                var hasKnownCount = false;
-                var knownCount = 0;
+                bool hasKnownCount;
 
                 if (collection is IEnumerable<object?> genericCollection &&
-                    genericCollection.TryGetNonEnumeratedCount(out knownCount))
+                    genericCollection.TryGetNonEnumeratedCount(out var knownCount))
                 {
                     hasKnownCount = true;
                 }
@@ -268,32 +261,7 @@ public static class AssertionValueFormatter
                     ? GetTruncationText(hasKnownCount ? knownCount : null, formattedItems.Count)
                     : null;
 
-                var multiline = formattedItems.Count > InlineCollectionLimit ||
-                    formattedItems.Any(item => item.Contains('\n')) ||
-                    truncation is not null;
-
-                if (!multiline)
-                    return "[" + string.Join(", ", formattedItems) + "]";
-
-                var builder = new StringBuilder();
-                builder.Append("[");
-                for (var i = 0; i < formattedItems.Count; i++)
-                {
-                    builder.Append(Environment.NewLine);
-                    builder.Append("  ");
-                    builder.Append(IndentMultiline(formattedItems[i], 2));
-                    if (truncation is not null || i < formattedItems.Count - 1)
-                        builder.Append(',');
-                }
-                if (truncation is not null)
-                {
-                    builder.Append(Environment.NewLine);
-                    builder.Append("  ");
-                    builder.Append(truncation);
-                }
-                builder.Append(Environment.NewLine);
-                builder.Append(']');
-                return builder.ToString();
+                return FormatItems(formattedItems, truncation, '[', ']', padInline: false);
             }
             finally
             {

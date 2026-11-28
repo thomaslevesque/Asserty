@@ -28,16 +28,7 @@ public static class HaveAtMostTests
         public void HaveAtMost_Should_Fail()
         {
             Verify.That(() => Collection.Should().HaveAtMost(3))
-                .Fails(
-                    """
-                    Expected `Collection` to contain at most 3 elements, but it contains 4 elements. Actual value:
-                      [
-                        1,
-                        2,
-                        3,
-                        4
-                      ]
-                    """);
+                .Fails("Expected `Collection` to contain at most 3 elements, but it contains 4 elements. Actual value: [1, 2, 3, 4]");
         }
 
         [Fact]

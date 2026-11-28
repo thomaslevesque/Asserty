@@ -75,37 +75,19 @@ public class AssertionValueFormatterTests
     }
 
     [Fact]
-    public void Format_CollectionWithFourElements_FormatsAllItemsMultiline()
+    public void Format_CollectionWithFiveShortElements_FormatsInline()
     {
-        var result = AssertionValueFormatter.Format(new List<int> { 1, 2, 3, 4 });
+        var result = AssertionValueFormatter.Format(Enumerable.Range(1, 5).ToArray());
 
-        Assert.Equal(
-            """
-            [
-              1,
-              2,
-              3,
-              4
-            ]
-            """, result);
+        Assert.Equal("[1, 2, 3, 4, 5]", result);
     }
 
     [Fact]
     public void Format_CollectionWithManyElements_FormatsFirstFiveWithRemainingCount()
     {
-        var result = AssertionValueFormatter.Format(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
+        var result = AssertionValueFormatter.Format(Enumerable.Range(1, 7).ToArray());
 
-        Assert.Equal(
-            """
-            [
-              1,
-              2,
-              3,
-              4,
-              5,
-              … (5 more)
-            ]
-            """, result);
+        Assert.Equal("[1, 2, 3, 4, 5, … (2 more)]", result);
     }
 
     [Fact]
@@ -113,17 +95,94 @@ public class AssertionValueFormatterTests
     {
         var result = AssertionValueFormatter.Format(new UnknownCountSequence());
 
+        Assert.Equal("[1, 2, 3, 4, 5, …]", result);
+    }
+
+    [Fact]
+    public void Format_CollectionWithUnknownCountAtLimit_DoesNotShowTruncation()
+    {
+        var result = AssertionValueFormatter.Format(Enumerable.Range(1, 5).Where(_ => true));
+
+        Assert.Equal("[1, 2, 3, 4, 5]", result);
+    }
+
+    [Fact]
+    public void Format_Collection_UsesTruncationMarkerInLength()
+    {
+        var result = AssertionValueFormatter.Format(Enumerable.Range(1000000, 6).ToArray());
+
         Assert.Equal(
             """
             [
-              1,
-              2,
-              3,
-              4,
-              5,
-              …
+              1000000,
+              1000001,
+              1000002,
+              1000003,
+              1000004,
+              … (1 more)
             ]
             """, result);
+    }
+
+    [Fact]
+    public void Format_CollectionWithLongStrings_FormatsMultiline()
+    {
+        var result = AssertionValueFormatter.Format(new[] { "abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqrstuvwxyz" });
+
+        Assert.Equal(
+            """
+            [
+              "abcdefghijklmnopqrstuvwxyz",
+              "abcdefghijklmnopqrstuvwxyz"
+            ]
+            """, result);
+    }
+
+    [Fact]
+    public void Format_CollectionWithMultilineItem_FormatsMultilineEvenWhenShort()
+    {
+        var result = AssertionValueFormatter.Format(new[] { new Inner("x") });
+
+        Assert.Equal(
+            """
+            [
+              Inner {
+                Name = "x"
+              }
+            ]
+            """, result);
+    }
+
+    [Theory]
+    [InlineData(46, false)]
+    [InlineData(47, true)]
+    public void Format_Collection_UsesFormattedLengthIncludingBrackets(int stringLength, bool multiline)
+    {
+        var value = new string('x', stringLength);
+        var result = AssertionValueFormatter.Format(new[] { value });
+        var expected = multiline
+            ? $"""
+               [
+                 "{value}"
+               ]
+               """
+            : $"[\"{value}\"]";
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void Format_Collection_UsesEscapedStringLength()
+    {
+        var value = new string('\\', 24);
+        var result = AssertionValueFormatter.Format(new[] { value });
+
+        Assert.Equal(
+            $"""
+             [
+               "{new string('\\', 48)}"
+             ]
+             """, result);
     }
 
     [Fact]
@@ -225,6 +284,47 @@ public class AssertionValueFormatterTests
     }
 
     [Fact]
+    public void Format_DictionaryWithFourShortEntries_FormatsInline()
+    {
+        var result = AssertionValueFormatter.Format(new Dictionary<int, int>
+        {
+            [1] = 1, [2] = 2, [3] = 3, [4] = 4
+        });
+
+        Assert.Equal("{ 1 = 1, 2 = 2, 3 = 3, 4 = 4 }", result);
+    }
+
+    [Fact]
+    public void Format_DictionaryWithMultilineValue_FormatsMultiline()
+    {
+        var result = AssertionValueFormatter.Format(new Dictionary<string, Inner> { ["key"] = new("x") });
+
+        Assert.Equal(
+            """
+            {
+              "key" = Inner {
+                Name = "x"
+              }
+            }
+            """, result);
+    }
+
+    [Fact]
+    public void Format_Dictionary_UsesFormattedLengthIncludingBracesAndPadding()
+    {
+        var inline = AssertionValueFormatter.Format(new Dictionary<string, string> { ["key"] = new string('x', 36) });
+        var multiline = AssertionValueFormatter.Format(new Dictionary<string, string> { ["key"] = new string('x', 37) });
+
+        Assert.Equal("{ \"key\" = \"" + new string('x', 36) + "\" }", inline);
+        Assert.Equal(
+            $$"""
+            {
+              "key" = "{{new string('x', 37)}}"
+            }
+            """, multiline);
+    }
+
+    [Fact]
     public void Format_DictionaryWithManyEntries_ShowsRemainingCount()
     {
         var result = AssertionValueFormatter.Format(new Dictionary<int, int>
@@ -238,17 +338,7 @@ public class AssertionValueFormatterTests
             [7] = 7
         });
 
-        Assert.Equal(
-            """
-            {
-              1 = 1,
-              2 = 2,
-              3 = 3,
-              4 = 4,
-              5 = 5,
-              … (2 more)
-            }
-            """, result);
+        Assert.Equal("{ 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, … (2 more) }", result);
     }
 
     [Fact]
@@ -333,7 +423,7 @@ public class AssertionValueFormatterTests
     {
         public IEnumerator<int> GetEnumerator()
         {
-            for (var i = 1; i <= 10; i++)
+            for (var i = 1; i <= 6; i++)
                 yield return i;
         }
 

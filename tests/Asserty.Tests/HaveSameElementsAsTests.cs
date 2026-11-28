@@ -16,21 +16,7 @@ public static class HaveSameElementsAsTests
         public void Not_HaveSameElementsAs_Should_Fail()
         {
             Verify.That(() => Actual.Should().Not.HaveSameElementsAs([1, 3, 2, 3]))
-                .Fails(
-                    """
-                    Expected `Actual` not to have the same elements as [
-                        1,
-                        3,
-                        2,
-                        3
-                      ], but it does. Actual value:
-                      [
-                        3,
-                        1,
-                        2,
-                        3
-                      ]
-                    """);
+                .Fails("Expected `Actual` not to have the same elements as [1, 3, 2, 3], but it does. Actual value: [3, 1, 2, 3]");
         }
     }
 
@@ -60,15 +46,7 @@ public static class HaveSameElementsAsTests
         public void HaveSameElementsAs_Should_Fail()
         {
             Verify.That(() => Actual.Should().HaveSameElementsAs([1, 3, 2, 3]))
-                .Fails(
-                    """
-                    Expected `Actual` to have the same elements as [
-                        1,
-                        3,
-                        2,
-                        3
-                      ], but it doesn't (missing expected element 3). Actual value: [3, 1, 2]
-                    """);
+                .Fails("Expected `Actual` to have the same elements as [1, 3, 2, 3], but it doesn't (missing expected element 3). Actual value: [3, 1, 2]");
         }
 
         [Fact]
@@ -98,16 +76,7 @@ public static class HaveSameElementsAsTests
         public void HaveSameElementsAs_Should_Fail()
         {
             Verify.That(() => Actual.Should().HaveSameElementsAs([1, 2, 3]))
-                .Fails(
-                    """
-                    Expected `Actual` to have the same elements as [1, 2, 3], but it doesn't (contains unexpected element 4). Actual value:
-                      [
-                        1,
-                        2,
-                        3,
-                        4
-                      ]
-                    """);
+                .Fails("Expected `Actual` to have the same elements as [1, 2, 3], but it doesn't (contains unexpected element 4). Actual value: [1, 2, 3, 4]");
         }
     }
 
