@@ -1,4 +1,5 @@
-﻿using Asserty.Assertions;
+﻿using System.Collections;
+using Asserty.Assertions;
 
 namespace Asserty.Tests;
 
@@ -74,19 +75,55 @@ public class AssertionValueFormatterTests
     }
 
     [Fact]
-    public void Format_CollectionWithFourElements_FormatsFirstThreeWithEllipsis()
+    public void Format_CollectionWithFourElements_FormatsAllItemsMultiline()
     {
         var result = AssertionValueFormatter.Format(new List<int> { 1, 2, 3, 4 });
 
-        Assert.Equal("[1, 2, 3, …]", result);
+        Assert.Equal(
+            """
+            [
+              1,
+              2,
+              3,
+              4
+            ]
+            """, result);
     }
 
     [Fact]
-    public void Format_CollectionWithManyElements_FormatsFirstThreeWithEllipsis()
+    public void Format_CollectionWithManyElements_FormatsFirstFiveWithRemainingCount()
     {
         var result = AssertionValueFormatter.Format(new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
 
-        Assert.Equal("[1, 2, 3, …]", result);
+        Assert.Equal(
+            """
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              … (5 more)
+            ]
+            """, result);
+    }
+
+    [Fact]
+    public void Format_CollectionWithUnknownCount_FormatsFirstFiveWithUnknownRemainingMarker()
+    {
+        var result = AssertionValueFormatter.Format(new UnknownCountSequence());
+
+        Assert.Equal(
+            """
+            [
+              1,
+              2,
+              3,
+              4,
+              5,
+              …
+            ]
+            """, result);
     }
 
     [Fact]
@@ -146,32 +183,160 @@ public class AssertionValueFormatterTests
     }
 
     [Fact]
-    public void Format_CustomObject_UsesToString()
+    public void Format_CustomObject_ShowsStructuredProperties()
     {
         var obj = new CustomObject("test");
 
         var result = AssertionValueFormatter.Format(obj);
 
-        Assert.Equal("CustomObject: test", result);
+        Assert.Equal(
+            """
+            CustomObject {
+              Name = "test"
+            }
+            """, result);
     }
 
     [Fact]
-    public void Format_ObjectWithNullToString_ReturnsEmptyString()
+    public void Format_NestedObject_ShowsTypeAndNestedProperties()
     {
-        var obj = new ObjectWithNullToString();
+        var result = AssertionValueFormatter.Format(new Outer(new Inner("test")));
+
+        Assert.Equal(
+            """
+            Outer {
+              Inner = Inner {
+                Name = "test"
+              }
+            }
+            """, result);
+    }
+
+    [Fact]
+    public void Format_Dictionary_ShowsKeyValuePairs()
+    {
+        var result = AssertionValueFormatter.Format(new Dictionary<string, int>
+        {
+            ["one"] = 1,
+            ["two"] = 2
+        });
+
+        Assert.Equal("{ \"one\" = 1, \"two\" = 2 }", result);
+    }
+
+    [Fact]
+    public void Format_DictionaryWithManyEntries_ShowsRemainingCount()
+    {
+        var result = AssertionValueFormatter.Format(new Dictionary<int, int>
+        {
+            [1] = 1,
+            [2] = 2,
+            [3] = 3,
+            [4] = 4,
+            [5] = 5,
+            [6] = 6,
+            [7] = 7
+        });
+
+        Assert.Equal(
+            """
+            {
+              1 = 1,
+              2 = 2,
+              3 = 3,
+              4 = 4,
+              5 = 5,
+              … (2 more)
+            }
+            """, result);
+    }
+
+    [Fact]
+    public void Format_CyclicObject_ShowsCycleMarker()
+    {
+        var obj = new CyclicObject();
+        obj.Child = obj;
 
         var result = AssertionValueFormatter.Format(obj);
 
-        Assert.Equal("", result);
+        Assert.Equal(
+            """
+            CyclicObject {
+              Child = (cycle)
+            }
+            """, result);
     }
 
-    private class CustomObject(string name)
+    [Fact]
+    public void Format_GetterException_ShowsFailureMarker()
     {
-        public override string ToString() => $"CustomObject: {name}";
+        var result = AssertionValueFormatter.Format(new ThrowingProperty());
+
+        Assert.Equal(
+            """
+            ThrowingProperty {
+              Name = (Failed to read value: InvalidOperationException: boom)
+            }
+            """, result);
     }
 
-    private class ObjectWithNullToString
+    [Fact]
+    public void Format_Type_ShowsNamespaceQualifiedName()
     {
-        public override string? ToString() => null;
+        var result = AssertionValueFormatter.Format(typeof(string));
+
+        Assert.Equal("System.String", result);
+    }
+
+    [Fact]
+    public void Format_PropertyInfo_TreatedAsScalar()
+    {
+        var property = typeof(CustomObject).GetProperty(nameof(CustomObject.Name))!;
+
+        var result = AssertionValueFormatter.Format(property);
+
+        Assert.Equal(property.ToString(), result);
+    }
+
+    private class CustomObject
+    {
+        public CustomObject(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+        public override string ToString() => $"CustomObject: {Name}";
+    }
+
+    private class Outer(Inner inner)
+    {
+        public Inner Inner { get; } = inner;
+    }
+
+    private class Inner(string name)
+    {
+        public string Name { get; } = name;
+    }
+
+    private class CyclicObject
+    {
+        public CyclicObject? Child { get; set; }
+    }
+
+    private class ThrowingProperty
+    {
+        public string Name => throw new InvalidOperationException("boom");
+    }
+
+    private class UnknownCountSequence : IEnumerable<int>
+    {
+        public IEnumerator<int> GetEnumerator()
+        {
+            for (var i = 1; i <= 10; i++)
+                yield return i;
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

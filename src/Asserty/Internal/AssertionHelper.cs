@@ -33,6 +33,17 @@ internal static class AssertionHelper
         string actualDescription)
     {
         var expectationDescription = assertion.GetExpectationDescription();
-        return $"Expected `{subject.Expression}` {expectationDescription}, but {actualDescription}. Actual value: {Format(subject.Value)}";
+        expectationDescription = IndentMultiline(expectationDescription, 2);
+        actualDescription = IndentMultiline(actualDescription, 2);
+
+        var formattedActualValue = Format(subject.Value);
+        var actualValueSeparator = " ";
+        if (formattedActualValue.Contains('\n'))
+        {
+            formattedActualValue = IndentAllLines(formattedActualValue, 2);
+            actualValueSeparator = Environment.NewLine;
+        }
+
+        return $"Expected `{subject.Expression}` {expectationDescription}, but {actualDescription}. Actual value:{actualValueSeparator}{formattedActualValue}";
     }
 }

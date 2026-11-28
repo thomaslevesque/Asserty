@@ -41,4 +41,25 @@ public class EitherTests
             - Expected `value` not to have a length of 5 characters, but it does. Actual value: "hello"
             """);
     }
+
+    [Fact]
+    public void Either_Should_Indent_Multiline_Values()
+    {
+        var value = new Person("Ada");
+        Verify.That(() => value.Should().Either(s => s.BeEqualTo(new Person("Grace")))).Fails(
+            """
+            Expected either of multiple assertions to pass, but none does. Assertion failure messages:
+            - Expected `value` to be equal to Person {
+                  Name = "Grace"
+                }, but it's not. Actual value:
+                Person {
+                  Name = "Ada"
+                }
+            """);
+    }
+
+    private class Person(string name)
+    {
+        public string Name { get; } = name;
+    }
 }

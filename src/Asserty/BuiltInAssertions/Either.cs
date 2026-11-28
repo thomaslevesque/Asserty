@@ -39,9 +39,26 @@ public static partial class AssertionSubjectExtensions
 
         var message = $"""
             Expected either of multiple assertions to pass, but none does. Assertion failure messages:
-            {string.Join(Environment.NewLine, failureMessages.Select(m => "- " + m))}
+            {string.Join(Environment.NewLine, failureMessages.Select(FormatBullet))}
             """;
         throw new AssertionException(message);
+    }
+
+    private static string FormatBullet(string message)
+    {
+        var builder = new System.Text.StringBuilder();
+        var indent = "- ";
+        using var reader = new System.IO.StringReader(message);
+        while (reader.ReadLine() is { } line)
+        {
+            if (builder.Length > 0)
+                builder.Append(Environment.NewLine);
+
+            builder.Append(indent);
+            builder.Append(line);
+            indent = "  ";
+        }
+        return builder.ToString();
     }
 
     /// <summary>
@@ -98,7 +115,7 @@ public static partial class AssertionSubjectExtensions
         {
             string message = $"""
                 Expected neither of multiple assertions to pass, but at least one does:
-                {string.Join(Environment.NewLine, failureMessages.Select(m => "- " + m))}
+                {string.Join(Environment.NewLine, failureMessages.Select(FormatBullet))}
                 """;
             throw new AssertionException(message);
         }
